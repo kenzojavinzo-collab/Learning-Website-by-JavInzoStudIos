@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Javinzo Academy Pro</title>
+    <style>
+        :root { --bg: #0d1117; --card: #161b22; --blue: #58a6ff; --text: #c9d1d9; --green: #2ea44f; }
+        body { font-family: sans-serif; background: var(--bg); color: var(--text); padding: 15px; text-align: center; }
+        .hidden { display: none; }
+        .box { background: var(--card); padding: 20px; border-radius: 15px; border: 1px solid #30363d; margin-top: 15px; }
+        .btn { background: var(--blue); color: #0d1117; border: none; width: 100%; padding: 12px; border-radius: 25px; font-weight: bold; cursor: pointer; margin: 5px 0; transition: 0.2s; }
+        .btn:active { transform: scale(0.98); }
+        input, select { width: 90%; padding: 12px; margin: 8px 0; border-radius: 10px; background: #0d1117; color: white; border: 1px solid #30363d; }
+        .option { background: #21262d; padding: 15px; margin: 10px 0; border-radius: 10px; cursor: pointer; border: 1px solid #30363d; font-weight: bold; }
+        .option:hover { border-color: var(--blue); }
+        .score-tag { color: var(--green); font-weight: bold; font-size: 1.2rem; }
+    </style>
+</head>
+<body>
+
+    <div id="authSection">
+        <div class="box" id="loginBox">
+            <h2>Masuk ke Javinzo</h2>
+            <input type="text" id="lUser" placeholder="Username">
+            <input type="password" id="lPass" placeholder="Password">
+            <button class="btn" onclick="prosesLogin()">LOG IN</button>
+            <p style="font-size: 0.8rem;">Belum punya akun? <a href="#" onclick="pindahAuth()" style="color:var(--blue)">Daftar di sini</a></p>
+        </div>
+        <div class="box hidden" id="daftarBox">
+            <h2>Daftar Akun Baru</h2>
+            <input type="text" id="rUser" placeholder="Username Baru">
+            <input type="password" id="rPass" placeholder="Password Baru">
+            <button class="btn" style="background:var(--green); color:white;" onclick="prosesDaftar()">BUAT AKUN</button>
+            <p style="font-size: 0.8rem;">Sudah punya akun? <a href="#" onclick="pindahAuth()" style="color:var(--blue)">Login</a></p>
+        </div>
+    </div>
+
+    <div id="mainMenu" class="hidden">
+        <h2 style="color:var(--blue)">Halo, <span id="userAktif">User</span>! 👋</h2>
+        <div class="box">
+            <h3>✍️ PILIH LATIHAN</h3>
+            <select id="kat">
+                <option value="Persen">Persen (%)</option>
+                <option value="Skala">Skala (1:n)</option>
+                <option value="Pecahan">Pecahan (1/2)</option>
+                <option value="English">English (Grammar)</option>
+            </select>
+            <select id="lvl">
+                <option value="1">Level 1 (Pemula)</option>
+                <option value="2">Level 2 (Normal)</option>
+                <option value="3">Level 3 (Pro)</option>
+            </select>
+            <button class="btn" style="background:var(--green); color:white;" onclick="mulaiKuis()">MULAI KUIS</button>
+        </div>
+        <button class="btn" style="background:#f85149; color:white; margin-top:20px;" onclick="location.reload()">LOGOUT</button>
+    </div>
+
+    <div id="quizArea" class="hidden">
+        <div class="box">
+            <h3 id="quizTitle">Kuis</h3>
+            <p id="qProgress" style="font-size: 0.8rem; color: var(--blue);"></p>
+            <p id="questionText" style="font-size: 1.3rem; margin: 20px 0; font-weight: bold;"></p>
+            <div id="optionsContainer"></div>
+        </div>
+    </div>
+
+    <script>
+        // --- DATABASE & AUTH ---
+        function dapetData() { return JSON.parse(localStorage.getItem('users_javinzo')) || []; }
+        function pindahAuth() { document.getElementById('loginBox').classList.toggle('hidden'); document.getElementById('daftarBox').classList.toggle('hidden'); }
+        
+        function prosesDaftar() {
+            const u = document.getElementById('rUser').value, p = document.getElementById('rPass').value;
+            if(!u || !p) return alert("Isi semua!");
+            let users = dapetData();
+            if(users.find(user => user.username === u)) return alert("Username sudah ada!");
+            users.push({username: u, password: p});
+            localStorage.setItem('users_javinzo', JSON.stringify(users));
+            alert("Berhasil! Silakan Login."); pindahAuth();
+        }
+
+        function prosesLogin() {
+            const u = document.getElementById('lUser').value, p = document.getElementById('lPass').value;
+            let users = dapetData();
+            if(users.find(user => user.username === u && user.password === p)) {
+                document.getElementById('authSection').classList.add('hidden');
+                document.getElementById('mainMenu').classList.remove('hidden');
+                document.getElementById('userAktif').innerText = u;
+            } else { alert("User/Pass Salah!"); }
+        }
+
+        // --- SISTEM KUIS ---
+        let currentQuestions = [];
+        let qIndex = 0;
+        let score = 0;
+
+        const allSoal = {
+            Persen: [
+                {q: "Berapa 10% dari 100?", a: ["10", "20", "5", "100"], c: 0},
+                {q: "Bentuk desimal dari 50%?", a: ["0.05", "5.0", "0.5", "50"], c: 2},
+                {q: "Diskon 25% dari 200rb?", a: ["25rb", "50rb", "100rb", "150rb"], c: 1}
+            ],
+            Skala: [
+                {q: "Skala 1:100. Jarak peta 2cm, jarak asli?", a: ["200cm", "20cm", "2m", "A & C bener"], c: 3},
+                {q: "Jarak asli 1 km, skala 1:10.000. Jarak peta?", a: ["1cm", "10cm", "100cm", "1m"], c: 1}
+            ],
+            English: [
+                {q: "I ... playing football.", a: ["Is", "Are", "Am", "Was"], c: 2},
+                {q: "They ... my friends.", a: ["Is", "Am", "Are", "Be"], c: 2}
+            ]
+        };
+
+        function mulaiKuis() {
+            const kategori = document.getElementById('kat').value;
+            currentQuestions = allSoal[kategori] || [];
+            if(currentQuestions.length === 0) return alert("Soal kategori ini belum siap!");
+            
+            qIndex = 0; score = 0;
+            document.getElementById('mainMenu').classList.add('hidden');
+            document.getElementById('quizArea').classList.remove('hidden');
+            tampilSoal();
+        }
+
+        function tampilSoal() {
+            const s = currentQuestions[qIndex];
+            document.getElementById('quizTitle').innerText = "Kategori: " + document.getElementById('kat').value;
+            document.getElementById('qProgress').innerText = `Soal ${qIndex + 1} dari ${currentQuestions.length}`;
+            document.getElementById('questionText').innerText = s.q;
+            
+            let html = "";
+            s.a.forEach((opt, idx) => {
+                html += `<div class="option" onclick="cekJawaban(${idx})">${opt}</div>`;
+            });
+            document.getElementById('optionsContainer').innerHTML = html;
+        }
+
+        function cekJawaban(idxPilihan) {
+            if(idxPilihan === currentQuestions[qIndex].c) {
+                alert("MANTAP! ✅"); score++;
+            } else {
+                alert("YAH! Salah. ❌");
+            }
+            
+            qIndex++;
+            if(qIndex < currentQuestions.length) {
+                tampilSoal();
+            } else {
+                alert(`SELESAI!\nSkor Akhir: ${(score/currentQuestions.length)*100}`);
+                document.getElementById('quizArea').classList.add('hidden');
+                document.getElementById('mainMenu').classList.remove('hidden');
+            }
+        }
+    </script>
+</body>
+</html>
